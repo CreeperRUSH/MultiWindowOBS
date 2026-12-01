@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Base Power mode: no stacks, GPU events, or continuous disk logging.
+     The launcher adds an event-132-only stack filter to the evidence copy when
+     the user explicitly selects PowerStacks. This base file stays unchanged. -->
+<WindowsPerformanceRecorder Version="1.0" Author="MultiWindowOBS">
+  <Profiles>
+    <SystemCollector Id="AMWCSystem" Name="AMWC Scheduling">
+      <BufferSize Value="1024"/>
+      <Buffers Value="256"/>
+    </SystemCollector>
+    <EventCollector Id="AMWCPowerEvents" Name="AMWC Power">
+      <BufferSize Value="1024"/>
+      <Buffers Value="32"/>
+    </EventCollector>
+    <SystemProvider Id="AMWCScheduling">
+      <Keywords>
+        <Keyword Value="CpuConfig"/>
+        <Keyword Value="ProcessThread"/>
+        <Keyword Value="Loader"/>
+        <Keyword Value="CSwitch"/>
+        <Keyword Value="ReadyThread"/>
+        <Keyword Value="ThreadPriority"/>
+        <Keyword Value="IdealProcessor"/>
+        <Keyword Value="SampledProfile"/>
+        <Keyword Value="DPC"/>
+        <Keyword Value="Interrupt"/>
+        <Keyword Value="Power"/>
+        <Keyword Value="IdleStates"/>
+      </Keywords>
+    </SystemProvider>
+    <!-- Runtime events are essential; save-only rundown cannot reconstruct a stall.
+         Exclude Perf (0x1): per-CPU performance transitions exhausted the event
+         ring in about six seconds on the verified machine. Diag still includes
+         ParkCore/UnparkCore, forced/soft parking and thermal/parking limits.
+         Frequency remains sampled by the counters and external sensor logger. -->
+    <EventProvider Id="AMWCProcessorPower" Name="Microsoft-Windows-Kernel-Processor-Power" Level="5" NonPagedMemory="true" Strict="true">
+      <Keywords><Keyword Value="0x2fe"/></Keywords>
+      <CaptureStateOnStart><Keyword Value="0xffffffffffffffff"/></CaptureStateOnStart>
+      <CaptureStateOnSave><Keyword Value="0xffffffffffffffff"/></CaptureStateOnSave>
+    </EventProvider>
+    <!-- Scenario, Simple, Thermal, PowerSetting, DiagnosticLight, PerformanceLight.
+         All-keyword runtime capture flooded the ring with timer-resolution
+         and device RuntimeFx events unrelated to processor parking. Full rundown
+         at start/save remains available without enabling that runtime traffic. -->
+    <EventProvider Id="AMWCKernelPower" Name="Microsoft-Windows-Kernel-Power" Level="5" NonPagedMemory="true" Strict="true">
+      <Keywords><Keyword Value="0xca3"/></Keywords>
+      <CaptureStateOnStart><Keyword Value="0xffffffffffffffff"/></CaptureStateOnStart>
+      <CaptureStateOnSave><Keyword Value="0xffffffffffffffff"/></CaptureStateOnSave>
+    </EventProvider>
+    <EventProvider Id="AMWCUserPower" Name="Microsoft-Windows-UserModePowerService" Level="5">
+      <CaptureStateOnStart><Keyword Value="0xffffffffffffffff"/></CaptureStateOnStart>
+      <CaptureStateOnSave><Keyword Value="0xffffffffffffffff"/></CaptureStateOnSave>
+    </EventProvider>
+    <Profile Id="AMWCSchedulingPower.Light.Memory" Name="AMWCSchedulingPower" Description="CPU scheduling and runtime processor power events" DetailLevel="Light" LoggingMode="Memory">
+      <Collectors>
+        <SystemCollectorId Value="AMWCSystem"><SystemProviderId Value="AMWCScheduling"/></SystemCollectorId>
+        <EventCollectorId Value="AMWCPowerEvents">
+          <EventProviders>
+            <EventProviderId Value="AMWCProcessorPower"/>
+            <EventProviderId Value="AMWCKernelPower"/>
+            <EventProviderId Value="AMWCUserPower"/>
+          </EventProviders>
+        </EventCollectorId>
+      </Collectors>
+    </Profile>
+  </Profiles>
+</WindowsPerformanceRecorder>

@@ -1,0 +1,107 @@
+name: Manual capture acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      audio:
+        description: Record and analyze fixture tones on the lab audio device
+        type: boolean
+        default: false
+      seconds:
+        description: Duration of the local video/encoding measurement
+        type: choice
+        options: ['30', '180', '600']
+        default: '180'
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: utf-8
+
+# Only an explicitly started main run can reach the dedicated interactive lab.
+# Never use pull_request_target or untrusted PR code on this runner.
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Windows, X64, amwc-capture]
+    timeout-minutes: 60
+    env:
+      CAPTURE_EVIDENCE: validation/runs/capture-${{ github.run_id }}-${{ github.run_attempt }}
+    concurrency:
+      group: amwc-capture-lab
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          clean: false
+      - name: Read pinned Python version
+        id: versions
+        run: |
+          $lock = Get-Content dependency-lock.json -Raw | ConvertFrom-Json
+          "python=$($lock.toolchain.pythonCi)" >> $env:GITHUB_OUTPUT
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ steps.versions.outputs.python }}
+          architecture: x64
+      - name: Check interactive desktop and isolated OBS input
+        env:
+          AMWC_TEST_OBS_ROOT: ${{ vars.AMWC_TEST_OBS_ROOT }}
+        run: python tools/ci-capture.py --preflight-only
+      - name: Build and run baseline checks
+        run: |
+          & ./tools/package.ps1 -NoPause -PinnedCMake -ReleaseChannel development -Python (Get-Command python).Source
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Prepare optional recording analysis environment
+        id: analysis
+        env:
+          TEST_AUDIO: ${{ inputs.audio }}
+        run: |
+          python -m venv .deps/ci-analysis
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $py = (Resolve-Path .deps/ci-analysis/Scripts/python.exe).Path
+          if ($env:TEST_AUDIO -eq 'true') {
+            $lock = Get-Content dependency-lock.json -Raw | ConvertFrom-Json
+            & $py -m pip install --only-binary=:all: "av==$($lock.analysis.pyav)" "numpy==$($lock.analysis.numpy)"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          "python=$py" >> $env:GITHUB_OUTPUT
+      - name: Real WGC, GDI and optional audio recording
+        env:
+          AMWC_TEST_OBS_ROOT: ${{ vars.AMWC_TEST_OBS_ROOT }}
+          TEST_AUDIO: ${{ inputs.audio }}
+          TEST_SECONDS: ${{ inputs.seconds }}
+          TEST_PYTHON: ${{ steps.analysis.outputs.python }}
+        run: |
+          $arguments = @('tools/ci-capture.py', '--seconds', $env:TEST_SECONDS,
+            '--output-dir', $env:CAPTURE_EVIDENCE)
+          if ($env:TEST_AUDIO -eq 'true') { $arguments += '--audio' }
+          & $env:TEST_PYTHON @arguments
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Keep acceptance evidence even when checks fail
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.CAPTURE_EVIDENCE }}/acceptance.json
+            ${{ env.CAPTURE_EVIDENCE }}/*.txt
+            ${{ env.CAPTURE_EVIDENCE }}/pixels-*/*.txt
+            ${{ env.CAPTURE_EVIDENCE }}/pixels-*/summary.json
+            ${{ env.CAPTURE_EVIDENCE }}/pixels-*/**/*.bmp
+            ${{ env.CAPTURE_EVIDENCE }}/video-timing/*.txt
+            ${{ env.CAPTURE_EVIDENCE }}/video-timing/*.json
+            ${{ env.CAPTURE_EVIDENCE }}/video-timing/samples.csv
+            ${{ env.CAPTURE_EVIDENCE }}/video-timing/module-config/**/*.csv
+            ${{ env.CAPTURE_EVIDENCE }}/audio/*.txt
+            ${{ env.CAPTURE_EVIDENCE }}/audio/*.err
+            ${{ env.CAPTURE_EVIDENCE }}/audio/*.json
+            ${{ env.CAPTURE_EVIDENCE }}/audio/*.mkv
+          if-no-files-found: warn
+          retention-days: 7

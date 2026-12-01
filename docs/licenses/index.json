@@ -1,0 +1,63 @@
+[
+  {
+    "file": "LICENSE",
+    "spdx": "GPL-2.0-or-later",
+    "components": [
+      "AMWC",
+      "OBS Studio",
+      "OBS plugin template"
+    ],
+    "source": "Project license; upstream license URL is recorded in the generated OBS source reference"
+  },
+  {
+    "file": "docs/licenses/obs-windows-helpers-ISC.txt",
+    "spdx": "ISC",
+    "components": [
+      "OBS utility/callback headers, Lain Bailey"
+    ],
+    "source": "OBS SDK callback/calldata.h and related callback/util inline helpers"
+  },
+  {
+    "file": "docs/licenses/obs-util-uint64-ISC.txt",
+    "spdx": "ISC",
+    "components": [
+      "OBS util_uint64.h, Hans Petter Selasky"
+    ],
+    "source": "OBS SDK util/util_uint64.h (transitive header; notice conservatively retained)"
+  },
+  {
+    "file": "docs/licenses/microsoft-MIT.txt",
+    "spdx": "MIT",
+    "components": [
+      "C++/WinRT",
+      "DirectXMath (transitive header)"
+    ],
+    "source": "https://raw.githubusercontent.com/microsoft/cppwinrt/{cppwinrtVersion}/LICENSE"
+  },
+  {
+    "file": "docs/licenses/msvc-stl-Apache-LLVM.txt",
+    "spdx": "Apache-2.0 WITH LLVM-exception",
+    "components": [
+      "Microsoft C++ Standard Library",
+      "Intel intrinsics headers in the Windows x64 MSVC toolchain"
+    ],
+    "source": "https://raw.githubusercontent.com/microsoft/STL/{msvcStlSourceTag}/LICENSE.txt"
+  },
+  {
+    "file": "docs/licenses/msvc-thread-Kempf.txt",
+    "spdx": "LicenseRef-Kempf-2001",
+    "components": [
+      "MSVC STL threading headers derived from William E. Kempf code"
+    ],
+    "source": "Microsoft STL stl/inc/xthreads.h, __msvc_threads_core.hpp and xtimec.h"
+  },
+  {
+    "file": "docs/licenses/boost-software-1.0.txt",
+    "spdx": "BSL-1.0",
+    "components": [
+      "Ryu headers in MSVC STL",
+      "AMD ammintrin.h in MSVC"
+    ],
+    "source": "MSVC xcharconv_ryu.h, xcharconv_ryu_tables.h and ammintrin.h"
+  }
+]

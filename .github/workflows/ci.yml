@@ -1,0 +1,153 @@
+name: Windows CI
+
+on:
+  push:
+    branches: ['**']
+  release:
+    types: [published]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: utf-8
+
+# No branch-wide cancellation: a later push must not discard earlier tests.
+jobs:
+  build:
+    if: github.event_name != 'push' || !github.event.deleted
+    name: Build, test and package
+    runs-on: windows-2022
+    timeout-minutes: 60
+    outputs:
+      python: ${{ steps.versions.outputs.python }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      sums: ${{ steps.package.outputs.sums }}
+      commit: ${{ steps.target.outputs.commit }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: &checkout actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read pinned build settings
+        id: versions
+        run: |
+          $lock = Get-Content dependency-lock.json -Raw | ConvertFrom-Json
+          "python=$($lock.toolchain.pythonCi)" >> $env:GITHUB_OUTPUT
+          "image=$env:ImageVersion" >> $env:GITHUB_OUTPUT
+      - uses: &python actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ steps.versions.outputs.python }}
+          architecture: x64
+      - name: Resolve the event commit and published version
+        id: target
+        run: |
+          $commit = git rev-parse --verify HEAD
+          $eventCommit = git rev-parse --verify "$($env:GITHUB_SHA)^{commit}"
+          if ($LASTEXITCODE -or -not $commit -or $commit -cne $eventCommit) { throw 'Checkout differs from the event commit' }
+          "commit=$commit" >> $env:GITHUB_OUTPUT
+          if ($env:GITHUB_EVENT_NAME -eq 'release') {
+            $version = python tools/release_version.py $env:GITHUB_REF_NAME
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            "version=$version" >> $env:GITHUB_OUTPUT
+          }
+      - name: Cache official SDK and build tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .deps/obs
+            .deps/tooling
+          key: obs-sdk-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.image }}-${{ hashFiles('dependency-lock.json', 'tools/prepare-sdk.ps1', 'tools/package.ps1') }}
+      - name: Validate workflow syntax and references
+        run: |
+          $tool = (Get-Content dependency-lock.json -Raw | ConvertFrom-Json).toolchain.actionlint
+          $directory = ".deps/tooling/actionlint-$($tool.version)"
+          New-Item -ItemType Directory -Path $directory -Force | Out-Null
+          New-Item -ItemType Directory -Path validation/runs/ci-workflow -Force | Out-Null
+          $archive = Join-Path $directory actionlint.zip
+          if (-not (Test-Path -LiteralPath $archive)) {
+            Invoke-WebRequest -Uri "$($tool.repository)/releases/download/v$($tool.version)/actionlint_$($tool.version)_windows_amd64.zip" -OutFile $archive -TimeoutSec 120
+          }
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $tool.windowsArchiveSha256) { throw 'Workflow validator checksum mismatch' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $directory -Force
+          & "$directory/actionlint.exe" -config-file .github/actionlint.yaml -shellcheck= -pyflakes= .github/workflows/ci.yml .github/workflows/capture-acceptance.yml 2>&1 | Tee-Object validation/runs/ci-workflow/actionlint.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build, run checks and create distribution
+        id: package
+        env:
+          RELEASE_VERSION: ${{ steps.target.outputs.version }}
+          BUILD_COMMIT: ${{ steps.target.outputs.commit }}
+        run: |
+          $options = @{ ReleaseChannel = 'development' }
+          $verifyArgs = @()
+          if ($env:GITHUB_EVENT_NAME -eq 'release') {
+            $options = @{ ReleaseChannel = 'stable'; ReleaseVersion = $env:RELEASE_VERSION }
+            $verifyArgs = @('--version', $env:RELEASE_VERSION)
+          }
+          & ./tools/package.ps1 -NoPause -PinnedCMake -Python (Get-Command python).Source -ResultPath build/ci-result.json @options
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $result = Get-Content build/ci-result.json -Raw | ConvertFrom-Json
+          python tools/ci-release.py verify --directory $result.outputDirectory --sha $env:BUILD_COMMIT --checks $result.checks @verifyArgs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $sums = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $result.outputDirectory 'SHA256SUMS.txt')).Hash.ToLowerInvariant()
+          "sums=$sums" >> $env:GITHUB_OUTPUT
+          "directory=$($result.outputDirectory)" >> $env:GITHUB_OUTPUT
+      - name: Upload distribution for this build channel
+        id: upload
+        uses: &upload actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ steps.package.outputs.directory }}/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Preserve build and failure logs
+        if: always()
+        uses: *upload
+        with:
+          name: logs-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            validation/runs/package-*/
+            validation/runs/ci-workflow/
+            build/ci-result.json
+            build/windows/Testing/Temporary/
+            build/obs-sdk/*/CMakeFiles/CMakeConfigureLog.yaml
+          if-no-files-found: warn
+          retention-days: 14
+
+  publish:
+    name: Attach Windows build to published Release
+    needs: build
+    if: github.event_name == 'release' && github.event.action == 'published'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: release-assets-${{ github.event.release.id }}
+      cancel-in-progress: false
+    steps:
+      - uses: *checkout
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          persist-credentials: false
+      - uses: *python
+        with:
+          python-version: ${{ needs.build.outputs.python }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+          path: build/release-files
+      - name: Verify and publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_COMMIT: ${{ needs.build.outputs.commit }}
+          VERIFIED_SUMS: ${{ needs.build.outputs.sums }}
+        run: python tools/ci-release.py publish --directory build/release-files --sha "$BUILD_COMMIT" --repository "$GITHUB_REPOSITORY" --sums-sha256 "$VERIFIED_SUMS"

@@ -1,0 +1,64 @@
+{
+  "plugin": {
+    "version": "0.7.0",
+    "releaseChannel": "development"
+  },
+  "obs": {
+    "tag": "33.0.3",
+    "windowsArchiveSha256": "18a68c325adbda6f6082d5281021a8d1e35a6432842800618e8690b71925c107",
+    "commit": "f2aa9ce69caa7239ef26660b5889de4f53d9880e",
+    "sourceArchiveSha256": "784879e4ce0c5cc69a34bb6ae0ed7f0a7c5fad59950ba04c3b43614f1df41a0c",
+    "dependencyTag": "2026-10-23",
+    "sdkDirectory": ".deps/obs/sdks",
+    "repository": "https://github.com/obsproject/obs-studio"
+  },
+  "capture": {
+    "headerNormalizedSha256": "c0f6aecb6d715279abf4c10c12af1723a54cd8e88c8e03dc76ea556a4858fae4",
+    "testedObsVersions": [
+      "33.0.3"
+    ],
+    "incompatibleObsVersions": []
+  },
+  "windows": {
+    "audioMinimum": [10, 0, 19041, 0],
+    "videoMinimum": [10, 0, 19041, 0],
+    "audioParameterDocumentedMinimumBuild": 20348,
+    "tested": "Windows 11 26H2 26300.9974 x64"
+  },
+  "toolchain": {
+    "cmakeMinimum": "3.28",
+    "cmakeTested": "3.31.8",
+    "windowsSdk": "10.0.22621.0",
+    "generator": "Visual Studio 17 2022",
+    "msvcTested": "MSVC 19.44.35229.0",
+    "toolsetTested": "14.44.35207",
+    "win32Winnt": "0x0A00",
+    "ntddiVersion": "0x0A00000A",
+    "pythonMinimum": "3.10",
+    "cmakeRepository": "https://github.com/Kitware/CMake",
+    "cmakeArchiveSha256": "81aa9964dbabd71fe02e7ec50472fd3ad56138c49944515ece9001efbff8d719",
+    "pythonCi": "3.12",
+    "actionlint": {
+      "version": "1.7.12",
+      "repository": "https://github.com/rhysd/actionlint",
+      "windowsArchiveSha256": "6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9"
+    }
+  },
+  "analysis": {
+    "pyav": "16.0.1",
+    "numpy": "2.3.5",
+    "traceProcessor": {
+      "version": "1.12.10",
+      "toolkitVersion": "1.11.0",
+      "packageSource": "https://api.nuget.org/v3/index.json"
+    }
+  },
+  "template": {
+    "commit": "3e7d7ac3b5342cd7d9b88890b9c70b472d1520fc"
+  },
+  "thirdPartyHeaders": {
+    "cppwinrtVersion": "2.0.220110.5",
+    "directXMathVersion": 318,
+    "msvcStlSourceTag": "vs-2022-17.14"
+  }
+}

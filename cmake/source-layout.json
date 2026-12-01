@@ -1,0 +1,53 @@
+{
+  "required": [
+    "CMakeLists.txt",
+    "CMakePresets.json",
+    "dependency-lock.json",
+    "README.md",
+    "LICENSE",
+    ".gitignore",
+    ".clang-format",
+    ".gersemirc",
+    "cmake/source-layout.json",
+    "tools/package.cmd"
+  ],
+  "include": [
+    ".github/actionlint.yaml",
+    ".github/workflows/*.yml",
+    ".github/workflows/*.yaml",
+    "cmake/*.cmake",
+    "src/*.cpp",
+    "src/*.hpp",
+    "src/*.hpp.in",
+    "src/audio/*.cpp",
+    "src/audio/*.hpp",
+    "src/core/*.hpp",
+    "tests/*.cpp",
+    "tests/*.hpp",
+    "tests/*.cmake",
+    "tests/*.ps1",
+    "tests/*.py",
+    "tests/*.manifest",
+    "tests/performance-defaults.json",
+    "tools/*.cmd",
+    "tools/*.ps1",
+    "tools/*.py",
+    "tools/*.cpp",
+    "tools/*.cs",
+    "tools/*.vsconfig",
+    "tools/*.wprp",
+    "docs/building.md",
+    "docs/ci.md",
+    "docs/compatibility.md",
+    "docs/development.md",
+    "docs/diagnostics.md",
+    "docs/testing.md"
+  ],
+  "installData": [
+    "docs/usage.md",
+    "LICENSE",
+    "docs/THIRD-PARTY.md",
+    "docs/licenses/index.json",
+    "docs/licenses/*.txt"
+  ]
+}

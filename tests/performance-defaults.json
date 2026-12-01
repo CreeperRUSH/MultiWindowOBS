@@ -1,0 +1,28 @@
+{
+  "video": {
+    "fps_num": 60,
+    "fps_den": 1,
+    "base_width": 2880,
+    "base_height": 1800,
+    "output_width": 1724,
+    "output_height": 1080,
+    "output_format": "NV12",
+    "colorspace": "709",
+    "range": "partial",
+    "scale_type": "bicubic",
+    "gpu_conversion": true
+  },
+  "encoder": {
+    "module": "obs-qsv11",
+    "id": "obs_qsv11_v2",
+    "settings": {
+      "rate_control": "CBR",
+      "bitrate": 8000,
+      "target_usage": "TU4",
+      "profile": "high",
+      "keyint_sec": 0,
+      "bframes": 3
+    }
+  },
+  "force_sdr": false
+}

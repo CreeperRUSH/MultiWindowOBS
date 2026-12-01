@@ -1,0 +1,15 @@
+// Generated from dependency-lock.json by CMake. Do not edit the generated file.
+#pragma once
+#include <array>
+#include <cstdint>
+#include <string_view>
+#define AMWC_OBS_TAG "@AMWC_OBS_TAG@"
+namespace amwc {
+inline constexpr std::uint32_t sdk_major=@AMWC_OBS_MAJOR@u;
+inline constexpr std::uint32_t sdk_version=(sdk_major<<24)|(@AMWC_OBS_MINOR@u<<16)|@AMWC_OBS_PATCH@u;
+struct IncompatibleCaptureVersion { std::string_view version,reason; };
+inline constexpr std::array<IncompatibleCaptureVersion,@AMWC_INCOMPATIBLE_COUNT@> incompatible_capture_versions={{
+@AMWC_INCOMPATIBLE_VERSIONS@}};
+inline constexpr std::array<unsigned,4> audio_minimum={@AMWC_AUDIO_MIN_0@,@AMWC_AUDIO_MIN_1@,@AMWC_AUDIO_MIN_2@,@AMWC_AUDIO_MIN_3@};
+inline constexpr std::array<unsigned,4> video_minimum={@AMWC_VIDEO_MIN_0@,@AMWC_VIDEO_MIN_1@,@AMWC_VIDEO_MIN_2@,@AMWC_VIDEO_MIN_3@};
+}

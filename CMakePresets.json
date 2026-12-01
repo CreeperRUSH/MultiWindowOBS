@@ -1,0 +1,57 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "windows-tests",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build/windows",
+      "cacheVariables": {
+        "ENABLE_QT": false,
+        "ENABLE_FRONTEND_API": false,
+        "BUILD_TESTING": true,
+        "AMWC_BUILD_OBS_PROBE": true
+      }
+    },
+    {
+      "name": "mingw-tests",
+      "generator": "MinGW Makefiles",
+      "binaryDir": "${sourceDir}/build/mingw-tests",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "ENABLE_QT": false,
+        "ENABLE_FRONTEND_API": false,
+        "AMWC_BUILD_PLUGIN": false,
+        "AMWC_BUILD_OBS_PROBE": false,
+        "BUILD_TESTING": true
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows-tests",
+      "configurePreset": "windows-tests",
+      "configuration": "Release"
+    },
+    {
+      "name": "mingw-tests",
+      "configurePreset": "mingw-tests"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "windows-tests",
+      "configurePreset": "windows-tests",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "mingw-tests",
+      "configurePreset": "mingw-tests",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}
